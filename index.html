@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع عيد ميلاد تفاعلي</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e, #fecfef, #fecfef, #ffecd2);
+            color: #333;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            transition: background 0.5s;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        h1, h2 {
+            color: #ff6b6b;
+        }
+        form {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #ff5252;
+        }
+        .hidden {
+            display: none;
+        }
+        .balloons {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .balloon {
+            position: absolute;
+            width: 50px;
+            height: 70px;
+            background: radial-gradient(circle, #ff6b6b, #ff5252);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        .cake {
+            width: 300px;
+            height: 200px;
+            background: #f4a261;
+            border-radius: 50% 50% 0 0;
+            position: relative;
+            margin: 0 auto;
+        }
+        .candle {
+            position: absolute;
+            width: 10px;
+            height: 50px;
+            background: #fff;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .flame {
+            width: 10px;
+            height: 20px;
+            background: #ff6b6b;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: flicker 0.5s ease-in-out infinite alternate;
+        }
+        @keyframes flicker {
+            from { transform: translateX(-50%) scale(1); }
+            to { transform: translateX(-50%) scale(1.1); }
+        }
+        .gift {
+            width: 200px;
+            height: 200px;
+            background: #4ecdc4;
+            border: 5px solid #45b7aa;
+            position: relative;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+        .gift::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: #ff6b6b;
+            transform: translateY(-50%);
+        }
+        .gift::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 10px;
+            height: 100%;
+            background: #ff6b6b;
+            transform: translateX(-50%);
+        }
+        .message {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        audio {
+            margin: 20px 0;
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            animation: fall 2s linear infinite;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh); }
+        }
+    </style>
+</head>
+<body>
+    <div id="setup" class="container">
+        <h1>إعدادات المفاجأة</h1>
+        <form id="settingsForm">
+            <label>اسم الصديق:</label>
+            <input type="text" id="friendName" required>
+            
+            <label>صورة الهدية (رفع ملف):</label>
+            <input type="file" id="giftImage" accept="image/*" required>
+            
+            <label>لون صندوق الهدية:</label>
+            <input type="color" id="giftColor" value="#4ecdc4">
+            
+            <label>لون الموقع:</label>
+            <input type="color" id="siteColor" value="#ff9a9e">
+            
+            <label>رسالة عيد الميلاد:</label>
+            <textarea id="birthdayMessage" rows="4" required></textarea>
+            
+            <label>التسجيل الصوتي (رفع ملف صوتي):</label>
+            <input type="file" id="audioFile" accept="audio/*" required>
+            
+            <label>عدد الشموع:</label>
+            <input type="number" id="candleCount" min="1" max="10" value="3">
+            
+            <label>أي نص إضافي:</label>
+            <textarea id="extraText" rows="2"></textarea>
+            
+            <button type="submit">إنشاء المفاجأة</button>
+        </form>
+    </div>
+
+    <div id="linkPage" class="container hidden">
+        <h2>المفاجأة جاهزة!</h2>
+        <p>انسخ هذا الرابط وأرسله لصديقك:</p>
+        <input type="text" id="surpriseLink" readonly style="width: 100%; padding: 10px;">
+        <button onclick="startSurprise()">ابدأ المفاجأة (للاختبار)</button>
+    </div>
+
+    <div id="surprise" class="container hidden">
+        <div id="question">
+            <h2 id="nameQuestion"></h2>
+            <button id="yesBtn">نعم</button>
+            <button id="noBtn">لا</button>
+        </div>
+        
+        <div id="balloons" class="hidden">
+            <div class="balloons"></div>
+        </div>
+        
+        <div id="cakeSection" class="hidden">
+            <div class="cake" id="cake">
+                <!-- الشموع ستُضاف هنا ديناميكيًا -->
+            </div>
+            <p>تمنى أمنيتك</p>
+            <input type="text" id="wish" placeholder="اكتب أمنيتك هنا">
+            <button id="wishBtn">لقد تمنيت</button>
+            <p id="blowText" class="hidden">انفخي على الشموع بعد العد ل 3</p>
+            <div id="countdown" class="hidden"></div>
+        </div>
+        
+        <div id="giftSection" class="hidden">
+            <div class="gift" id="giftBox"></div>
+            <button id="nextGift">التالي</button>
+        </div>
+        
+        <div id="messageSection" class="hidden">
+            <div class="message" id="birthdayMsg"></div>
+            <button id="nextMsg">التالي</button>
+        </div>
+        
+        <div id="audioSection" class="hidden">
+            <audio id="audioPlayer" controls></audio>
+            <button id="likedBtn">أحببته</button>
+            <button id="notLikedBtn">لم أحبه</button>
+        </div>
+    </div>
+
+    <script>
+        const setup = document.getElementById('setup');
+        const linkPage = document.getElementById('linkPage');
+        const surprise = document.getElementById('surprise');
+        const settingsForm = document.getElementById('settingsForm');
+        const surpriseLink = document.getElementById('surpriseLink');
+
+        let settings = {};
+
+        settingsForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            settings.friendName = document.getElementById('friendName').value;
+            settings.giftImage = URL.createObjectURL(document.getElementById('giftImage').files[0]);
+            settings.giftColor = document.getElementById('giftColor').value;
+            settings.siteColor = document.getElementById('siteColor').value;
+            settings.birthdayMessage = document.getElementById('birthdayMessage').value;
+            settings.audioFile = URL.createObjectURL(document.getElementById('audioFile').files[0]);
+            settings.candleCount = parseInt(document.getElementById('candleCount').value);
+            settings.extraText = document.getElementById('extraText').value;
+
+            // حفظ في localStorage
+            localStorage.setItem('birthdaySettings', JSON.stringify(settings));
+
+            // عرض الرابط
+            surpriseLink.value = window.location.href + '?surprise=true';
+            setup.classList.add('hidden');
+            linkPage.classList.remove('hidden');
+        });
+
+        function startSurprise() {
+            if (localStorage.getItem('birthdaySettings')) {
+                settings = JSON.parse(localStorage.getItem('birthdaySettings'));
+                document.body.style.background = `linear-gradient(135deg, ${settings.siteColor}, #fecfef, #fecfef, #ffecd2)`;
+                linkPage.classList.add('hidden');
+                surprise.classList.remove('hidden');
+                showQuestion();
+            }
+        }
+
+        // التحقق من الرابط
+        if (window.location.search.includes('surprise=true')) {
+            startSurprise();
+        }
+
+        function showQuestion() {
+            document.getElementById('nameQuestion').textContent = `هل أنت ${settings.friendName}؟`;
+            document.getElementById('yesBtn').addEventListener('click', () => {
+                document.getElementById('question').classList.add('hidden');
+                showBalloons();
+            });
+            document.getElementById('noBtn').addEventListener('click', () => {
+                alert('هذه المفاجأة لك فقط!');
+            });
+        }
+
+        function showBalloons() {
+            const balloonsDiv = document.querySelector('.balloons');
+            balloonsDiv.classList.remove('hidden');
+            for (let i = 0; i < 20; i++) {
+                const balloon = document.createElement('div');
+                balloon.classList.add('balloon');
+                balloon.style.left = Math.random() * 100 + '%';
+                balloon.style.animationDelay = Math.random() * 2 + 's';
+                balloonsDiv.appendChild(balloon);
+            }
+            // صوت انفجار (افتراضي، يمكن استبداله بملف صوتي)
+            const audio = new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.wav'); // مثال، استبدل بصوت انفجار
+            audio.play();
+            setTimeout(() => {
+                balloonsDiv.classList.add('hidden');
+                showCake();
+            }, 3000);
+        }
+
+        function showCake() {
+            document.getElementById('cakeSection').classList.remove('hidden');
+            const cake = document.getElementById('cake');
+            for (let i = 0; i < settings.candleCount; i++) {
+                const candle = document.createElement('div');
+                candle.classList.add('candle');
+                candle.style.left = (20 + i * 60 / settings.candleCount) + '%';
+                const flame = document.createElement('div');
+                flame.classList.add('flame');
+                candle.appendChild(flame);
+                cake.appendChild(candle);
+            }
+            document.getElementById('wishBtn').addEventListener('click', () => {
+                document.getElementById('blowText').classList.remove('hidden');
+                startCountdown();
+            });
+        }
+
+        function startCountdown() {
+            const countdown = document.getElementById('countdown');
+            countdown.classList.remove('hidden');
+            let count = 3;
+            countdown.textContent = count;
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdown.textContent = count;
+                } else {
+                    clearInterval(interval);
+                    blowCandles();
+                }
+            }, 1000);
+        }
+
+        function blowCandles() {
+            const flames = document.querySelectorAll('.flame');
+            flames.forEach(flame => flame.style.display = 'none');
+            setTimeout(() => {
+                document.getElementById('cakeSection').classList.add('hidden');
+                showGift();
+            }, 2000);
+        }
+
+        function showGift() {
+            document.getElementById('giftSection').classList.remove('hidden');
+            document.getElementById('giftBox').style.background = settings.giftColor;
+            document.getElementById('giftBox').addEventListener('click', () => {
+                const img = document.createElement('img');
+                img.src = settings.giftImage;
+                img.style.width = '100%';
+                img.style.height = '100%';
+                document.getElementById('giftBox').innerHTML = '';
+                document.getElementById('giftBox').appendChild(img);
+                // إضافة زر حفظ
+                const saveBtn = document.createElement('button');
+                saveBtn.textContent = 'حفظ الصورة';
+                saveBtn.addEventListener('click', () => {
+                    const a = document.createElement('a');
+                    a.href = settings.giftImage;
+                    a.download = 'gift.jpg';
+                    a.click();
+                });
+                document.getElementById('giftSection').appendChild(saveBtn);
+            });
+            document.getElementById('nextGift').addEventListener('click', () => {
+                document.getElementById('giftSection').classList.add('hidden');
+                showMessage();
+            });
+        }
+
+        function showMessage() {
+            document.getElementById('messageSection').classList.remove('hidden');
+            document.getElementById('birthdayMsg').textContent = settings.birthdayMessage;
+            document.getElementById('nextMsg').addEventListener('click', () => {
+                document.getElementById('messageSection').classList.add('hidden');
+                showAudio();
+            });
+        }
+
+        function showAudio() {
+            document.getElementById('audioSection').classList.remove('hidden');
+            document.getElementById('audioPlayer').src = settings.audioFile;
+            document.getElementById('audioPlayer').play();
+            document.getElementById('likedBtn').addEventListener('click', () => {
+                alert('شكرًا! أنا سعيد أنك أحببتها.');
+            });
+            document.getElementById('notLikedBtn').addEventListener('click', () => {
+                alert('حسنًا، ربما في المرة القادمة!');
+            });
+        }
+    </script>
+</body>
+</html>
